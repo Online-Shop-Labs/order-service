@@ -40,13 +40,20 @@ pipeline {
                 sh '''
                     set -eu
 
-                    mkdir -p "$WORKSPACE/.m2"
+                    # Reuse Maven dependencies across pipeline runs.
+                    mkdir -p "$HOME/.m2/repository"
+
+                    # Migrate dependencies cached by the previous build.
+                    if [ -d "$WORKSPACE/.m2/repository" ]; then
+                        cp -a "$WORKSPACE/.m2/repository/." \
+                          "$HOME/.m2/repository/"
+                    fi
 
                     docker run --rm \
                       --user "$(id -u):$(id -g)" \
                       -e MAVEN_CONFIG=/tmp/.m2 \
                       -v "$WORKSPACE:/workspace" \
-                      -v "$WORKSPACE/.m2:/tmp/.m2" \
+                      -v "$HOME/.m2:/tmp/.m2" \
                       -w /workspace \
                       maven:3.9-eclipse-temurin-17 \
                       mvn -B clean verify
@@ -66,6 +73,7 @@ pipeline {
             steps {
                 script {
                     def scannerHome = tool 'CartNova-SonarScanner'
+
                     withSonarQubeEnv('CartNova-SonarQube') {
                         sh """
                             set -e
@@ -101,8 +109,10 @@ pipeline {
                     set -e
 
                     echo "Scanning Order Service source files."
+                    echo "Using offline Maven dependency resolution and cached dependencies."
 
                     trivy fs \
+                      --offline-scan \
                       --scanners vuln,secret,misconfig \
                       --severity HIGH,CRITICAL \
                       --format table \
@@ -137,6 +147,7 @@ pipeline {
                     echo "Scanning Order Service Docker image."
 
                     trivy image \
+                      --offline-scan \
                       --scanners vuln,secret,misconfig \
                       --severity HIGH,CRITICAL \
                       --format table \
@@ -158,8 +169,8 @@ pipeline {
                         set -eu
 
                         export AWS_DEFAULT_REGION="$AWS_REGION"
-                        echo "Verifying AWS identity."
 
+                        echo "Verifying AWS identity."
                         aws sts get-caller-identity
 
                         echo "Logging in to Amazon ECR."
@@ -191,6 +202,7 @@ pipeline {
                         set -eu
 
                         test -f "$K8S_CA_FILE"
+
                         rm -f "$K8S_CONFIG"
                         touch "$K8S_CONFIG"
                         chmod 600 "$K8S_CONFIG"
@@ -213,6 +225,7 @@ pipeline {
                         kubectl config use-context cartnova-dev
 
                         kubectl get pods -n "$K8S_NAMESPACE"
+
                         echo "Kubernetes authentication successful."
                     '''
                 }
@@ -246,6 +259,7 @@ pipeline {
                           -o yaml | kubectl apply -f -
 
                         unset ECR_PASSWORD
+
                         echo "ECR image pull secret is ready."
                     '''
                 }
@@ -262,6 +276,7 @@ pipeline {
                     HELM_REPO_DIR="$WORKSPACE/helm-charts"
 
                     rm -rf "$HELM_REPO_DIR"
+
                     git clone --depth 1 \
                       https://github.com/Online-Shop-Labs/helm-charts.git \
                       "$HELM_REPO_DIR"
