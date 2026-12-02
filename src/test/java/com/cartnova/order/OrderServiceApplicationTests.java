@@ -47,7 +47,6 @@ class OrderServiceApplicationTests {
 
     @Test
     void shouldCreateOrder() throws Exception {
-
         mockMvc.perform(post("/api/orders")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(CREATE_ORDER_JSON))
@@ -187,7 +186,6 @@ class OrderServiceApplicationTests {
 
     @Test
     void shouldReturnNotFoundForUnknownOrder() throws Exception {
-
         mockMvc.perform(get("/api/orders/unknown-order-id"))
                 .andExpect(status().isNotFound());
     }
@@ -195,7 +193,7 @@ class OrderServiceApplicationTests {
     @Test
     void shouldExposeHealthEndpoint() throws Exception {
 
-        mockMvc.perform(get("/api/orders/actuator/health"))
+        mockMvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
     }
