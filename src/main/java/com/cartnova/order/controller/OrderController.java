@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/orders")
+@RequestMapping
 @Validated
 public class OrderController {
 
@@ -45,7 +45,7 @@ public class OrderController {
     @PatchMapping("/{orderId}/status")
     public Order updateOrderStatus(
             @PathVariable String orderId,
-            @RequestBody @Valid StatusUpdateRequest request
+            @Valid @RequestBody StatusUpdateRequest request
     ) {
         return orderService.updateOrderStatus(
                 orderId,
