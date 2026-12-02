@@ -102,7 +102,7 @@ Supported statuses:
 Spring Boot Actuator exposes the health endpoint at:
 
 ```text
-GET /api/orders/actuator/health
+GET /actuator/health
 ```
 
 ## Run Locally
@@ -146,7 +146,7 @@ docker run -d \
 Check health:
 
 ```bash
-curl http://localhost:8081/api/orders/actuator/health
+curl http://localhost:8081/actuator/health
 ```
 
 ## Current Storage
