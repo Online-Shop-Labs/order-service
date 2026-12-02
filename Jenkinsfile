@@ -1,4 +1,4 @@
-
+```groovy
 pipeline {
     agent any
 
@@ -40,10 +40,8 @@ pipeline {
                 sh '''
                     set -eu
 
-                    # Reuse Maven dependencies across pipeline runs.
                     mkdir -p "$HOME/.m2/repository"
 
-                    # Migrate dependencies cached by the previous build.
                     if [ -d "$WORKSPACE/.m2/repository" ]; then
                         cp -a "$WORKSPACE/.m2/repository/." \
                           "$HOME/.m2/repository/"
@@ -290,10 +288,11 @@ pipeline {
 
                     helm lint "$ORDER_CHART"
 
+                    # The dev namespace already exists.
+                    # Do not request cluster-scoped namespace creation permissions.
                     helm upgrade --install order-service \
                       "$ORDER_CHART" \
                       --namespace "$K8S_NAMESPACE" \
-                      --create-namespace \
                       --set image.repository="$IMAGE_URI" \
                       --set image.tag="$BUILD_NUMBER" \
                       --wait \
@@ -357,3 +356,4 @@ pipeline {
         }
     }
 }
+```
