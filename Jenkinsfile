@@ -19,7 +19,6 @@ pipeline {
         IMAGE_URI = '687159378885.dkr.ecr.ap-south-2.amazonaws.com/cartnova/order-service'
 
         SONAR_PROJECT_KEY = 'cartnova-order-service'
-
         K8S_API_SERVER = 'https://127.0.0.1:6443'
         K8S_NAMESPACE = 'dev'
         K8S_CA_FILE = '/etc/jenkins/kubernetes/server-ca.crt'
@@ -38,9 +37,8 @@ pipeline {
         stage('Unit Tests and Maven Build') {
             steps {
                 echo 'Running Java 17 Maven tests.'
-
                 sh '''
-                    set -euo pipefail
+                    set -eu
 
                     mkdir -p "$WORKSPACE/.m2"
 
@@ -68,7 +66,6 @@ pipeline {
             steps {
                 script {
                     def scannerHome = tool 'CartNova-SonarScanner'
-
                     withSonarQubeEnv('CartNova-SonarQube') {
                         sh """
                             set -e
@@ -117,7 +114,7 @@ pipeline {
         stage('Docker Build') {
             steps {
                 sh '''
-                    set -euo pipefail
+                    set -eu
 
                     echo "Building Order Service Docker image."
 
@@ -158,10 +155,9 @@ pipeline {
                     )
                 ]) {
                     sh '''
-                        set -euo pipefail
+                        set -eu
 
                         export AWS_DEFAULT_REGION="$AWS_REGION"
-
                         echo "Verifying AWS identity."
 
                         aws sts get-caller-identity
@@ -175,7 +171,6 @@ pipeline {
                               --password-stdin "$AWS_REGISTRY"
 
                         echo "Pushing Order Service image."
-
                         docker push "$IMAGE_URI:$BUILD_NUMBER"
 
                         echo "Order Service image pushed successfully."
@@ -193,10 +188,9 @@ pipeline {
                     )
                 ]) {
                     sh '''
-                        set -euo pipefail
+                        set -eu
 
                         test -f "$K8S_CA_FILE"
-
                         rm -f "$K8S_CONFIG"
                         touch "$K8S_CONFIG"
                         chmod 600 "$K8S_CONFIG"
@@ -219,7 +213,6 @@ pipeline {
                         kubectl config use-context cartnova-dev
 
                         kubectl get pods -n "$K8S_NAMESPACE"
-
                         echo "Kubernetes authentication successful."
                     '''
                 }
@@ -236,7 +229,7 @@ pipeline {
                     )
                 ]) {
                     sh '''
-                        set -euo pipefail
+                        set -eu
 
                         export AWS_DEFAULT_REGION="$AWS_REGION"
                         export KUBECONFIG="$K8S_CONFIG"
@@ -253,7 +246,6 @@ pipeline {
                           -o yaml | kubectl apply -f -
 
                         unset ECR_PASSWORD
-
                         echo "ECR image pull secret is ready."
                     '''
                 }
@@ -263,14 +255,13 @@ pipeline {
         stage('Deploy to Kubernetes Dev') {
             steps {
                 sh '''
-                    set -euo pipefail
+                    set -eu
 
                     export KUBECONFIG="$K8S_CONFIG"
 
                     HELM_REPO_DIR="$WORKSPACE/helm-charts"
 
                     rm -rf "$HELM_REPO_DIR"
-
                     git clone --depth 1 \
                       https://github.com/Online-Shop-Labs/helm-charts.git \
                       "$HELM_REPO_DIR"
@@ -301,7 +292,7 @@ pipeline {
         stage('Verify Kubernetes Deployment') {
             steps {
                 sh '''
-                    set -euo pipefail
+                    set -eu
 
                     export KUBECONFIG="$K8S_CONFIG"
 
